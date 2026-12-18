@@ -53,9 +53,9 @@ snow.json   render-snow.js
 
 - `website/.gitignore` keeps `.vercel/` and `photos-inbox/` out of GitHub (photo originals still carry GPS location).
 
-**This repo (`RoderickNV/roderick.github.io`) is not the source.** It holds these docs and an old copy of the
-site's pages from October 2026. Pushing here does not change robertroderick.com. See §12 for the open
-question about what to do with it.
+**This repo (`RoderickNV/roderick.github.io`) is not the source.** It holds only these docs. Pushing here does
+not change robertroderick.com. (An old copy of the site's pages from October 2026, and the files used once to
+deploy from here, were removed on Dec 18, 2026. They are still in this repo's history, last at commit `cdc54d3`.)
 
 **Rule:** never hand-edit a generated `.html` file. Change `content.js`, a post's JSON, a data file or a
 template, then run `node build.js`. The next build would overwrite a hand edit.
@@ -393,8 +393,7 @@ for the commit, then `web_fetch_vercel_url` on that deployment's URL plus the pa
 
 | Issue | Impact | Fix |
 |---|---|---|
-| **This old repo still publishes a GitHub Pages site** ✅. Pages is on for `RoderickNV/roderick.github.io` and last published on Nov 15, 2026 from `main`. It serves the October 2026 copy of the site's pages. | Medium: a stale public duplicate that could confuse Google | Rob to decide: turn Pages off (repo Settings → Pages), and remove or archive the old copy |
-| The old copy here can still be deployed by hand (`vercel.json` + `tools/deploy-build.js`, used once on Oct 30, 2026) | Medium: would publish October pages over the live site | Don't. Remove these files if Rob agrees |
+| **GitHub Pages is still on for this old repo** ✅ (`RoderickNV/roderick.github.io`, publishes whatever is on `main`). The old October copy of the pages was removed on Dec 18, 2026, so it now has only these docs to publish. | Low: the docs show up as a public web page | Rob: repo Settings → Pages → Branch → None → Save |
 | `/contact` is orphaned (not in the menu or sitemap) but indexable ✅ | Low | Add to the sitemap and menu, or delete it |
 | On `/contact`, the LinkedIn menu link gets `class="on"` ✅ | Cosmetic | Mark nothing active, or point Contact at `/contact` |
 | `/life` JSON-LD lists 11 videos but the page shows 6 ✅ | Low (Google prefers structured data to match the page) | Show all 11, or trim the JSON-LD to 6 |
@@ -403,7 +402,8 @@ for the commit, then `web_fetch_vercel_url` on that deployment's URL plus the pa
 | Unused Music files are still in the site repo (`music.json`, `render-music.js`, `export-music.py`) ✅ | None | Delete when convenient |
 
 Fixed since the October version of this doc: the source is in GitHub (Oct 31), analytics is on (Oct 17),
-and the unused `fly-7` and `lobo-3` photos are gone.
+the unused `fly-7` and `lobo-3` photos are gone, and the stale October copy of the site and its deploy files
+were removed from this repo (Dec 18), so nothing here can be deployed over the live site by mistake.
 
 ---
 
@@ -412,7 +412,7 @@ and the unused `fly-7` and `lobo-3` photos are gone.
 - **GitHub:** account `RoderickNV`.
   - `robertroderick-website` (private): the site. Claude's GitHub app has access.
   - `cash-balancer`: Cash Balancer's app and website.
-  - `roderick.github.io` (public, this repo): these docs and the old October copy.
+  - `roderick.github.io` (public, this repo): these docs only.
 - **Vercel:** team `rob-9799s-projects`. Three projects: `robertroderick`, `cashbalancer-website`, `admin` ✅.
   Claude can read projects, deployments, deployed files, domains and DNS through the Vercel connector, and can
   fetch protected preview URLs with `web_fetch_vercel_url`.

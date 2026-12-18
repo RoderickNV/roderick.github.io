@@ -176,7 +176,7 @@ in Las Vegas, a Muzi Chevrolet sales consultant, several obituaries, and an old 
 - [x] Publish more real posts (9 so far).
 - [ ] Add a new row to the ranking table from Search Console.
 - [ ] Decide whether `/contact` should be in the menu and sitemap, or removed.
-- [ ] Decide what to do with the old public repo's GitHub Pages site (see §7 and §9).
+- [ ] Turn off GitHub Pages on the old public repo (Rob; see §9). Its old copy of the pages was removed Dec 18, 2026.
 
 ---
 
@@ -188,7 +188,7 @@ in Las Vegas, a Muzi Chevrolet sales consultant, several obituaries, and an old 
 | cashbalancer.com | Cash Balancer marketing site (Next.js, Vercel project `cashbalancer-website`, GitHub repo `RoderickNV/cash-balancer`) | Rob's company; linked from `/work`, `/about` and blog posts |
 | Cash Balancer AI (iOS) | App Store ID 6760627227, listed as "Cash Balancer USA" | Rob is the developer |
 | YouTube @robroderick | Flying and Tahoe videos, plus a Cash Balancer walkthrough | Embedded as thumbnails on `/life` |
-| This GitHub repo (`RoderickNV/roderick.github.io`, public) | These docs, plus an **old** copy of the site's pages from October 2026 | **Not** what's live, and not the source. GitHub Pages is still switched on for it (last published Nov 15, 2026) |
+| This GitHub repo (`RoderickNV/roderick.github.io`, public) | These docs only. Its **old** copy of the site's pages (October 2026) was removed on Dec 18, 2026 | **Not** what's live, and not the source. GitHub Pages is still switched on for it, so the docs are published on the web |
 
 ---
 
@@ -221,9 +221,14 @@ in Las Vegas, a Muzi Chevrolet sales consultant, several obituaries, and an old 
 - What had changed since these docs were written: the site moved to GitHub (Oct 31); three new pages
   (`/photos`, `/movies`, `/snowboarding`); 8 more blog posts; the sharp blue redesign (Dec 8); analytics on;
   Search Console and Bing set up; X added to the profiles.
-- **Found:** GitHub Pages is still switched on for this old repo and last published on Nov 15, 2026. It serves
-  the October copy of the site's pages kept in this repo. Nothing was changed; it's Rob's call (see Next up).
-- Not done: the ranking table (§6) wasn't refreshed, because Search Console needs Rob's own browser.
+- **Found:** GitHub Pages is still switched on for this old repo (last published Nov 15, 2026), and it was
+  serving the October copy of the site's pages kept here: a stale public duplicate of the site.
+- **Cleaned up this repo (Rob: "Update everything"):** removed the October copy of the pages, the one-off deploy
+  files (`vercel.json`, `.vercelignore`, `tools/`) and three copies of a February 2026 test page. Only the docs
+  are left. Everything removed is still in the history (last at commit `cdc54d3`).
+- Also took a personal email address out of this doc (public repo rule).
+- Not done: Pages itself is still on (only Rob can switch it off), and the ranking table (§6) wasn't
+  refreshed, because Search Console needs Rob's own browser.
 
 **November 15, 2026 (cloud session): Cash Balancer audit, no changes to robertroderick.com**
 - Rob set the data accuracy rule (§3). Cash Balancer PR #66 was held until its figures were verified, then
@@ -248,7 +253,7 @@ in Las Vegas, a Muzi Chevrolet sales consultant, several obituaries, and an old 
 - Deployed from this repo (branch `claude/seo-ranking-cash-balancer-rgbp1v`) through the Vercel API. The build
   now copies the live pages from robertroderick.com first (`tools/live-pages.txt`, each checked against the
   SHA-1 Vercel reports, so a repo deploy can't overwrite newer pages) and then applies the fix (`FIXES` in
-  `tools/deploy-build.js`). *(This was a one-off. The site moved to GitHub the next day; don't deploy from this repo again.)*
+  `tools/deploy-build.js`). *(This was a one-off. The site moved to GitHub the next day, and these files were removed from this repo on Dec 18, 2026.)*
 - **Done Oct 30 on Rob's computer:** the site folder now has `recorded: "2017-06-27"` on this video in
   `assets/content.js`; `render.js` shows `recorded` when set and `build.js` adds it as `dateCreated`, so the next
   `vercel --prod` from the folder keeps the hearing date.
@@ -260,9 +265,9 @@ in Las Vegas, a Muzi Chevrolet sales consultant, several obituaries, and an old 
 - Last production deploy at the time: **October 8, 2026** (Vercel CLI).
 
 **Next up**
-1. **Decide what to do with this old repo.** Its GitHub Pages site is a stale public copy of the October pages.
-   The simplest fix is to turn Pages off (repo Settings → Pages) and delete the old copy and its deploy tooling
-   from this repo, keeping the docs.
+1. **Turn off GitHub Pages on this old repo** (Rob): repo Settings → Pages → Branch → None → Save. Until then,
+   whatever is on `main` here is published on the web. After that, the "Open question" about this repo in the
+   site repo's `CLAUDE.md` can be closed.
 2. In Search Console (Rob's browser): add a ranking row to §6, request indexing for `/`, `/snowboarding` and
    `/photos`, and click Validate Fix on the Image Metadata report.
 3. Decide whether `/contact` goes in the menu and sitemap, or goes away.

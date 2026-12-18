@@ -1,9 +1,9 @@
 # Notes for Claude
 
-This repo is the **old** GitHub Pages version of Rob Roderick's personal site. The live site,
-**robertroderick.com**, is a separate static site on Vercel (project `robertroderick`). Since October 31, 2026
-it is published from the private GitHub repo **`RoderickNV/robertroderick-website`** (folder `website/`):
-every push to `main` goes live.
+This repo used to hold the **old** GitHub Pages version of Rob Roderick's personal site. It now holds only the
+docs for the live site. The live site, **robertroderick.com**, is a separate static site on Vercel (project
+`robertroderick`). Since October 31, 2026 it is published from the private GitHub repo
+**`RoderickNV/robertroderick-website`** (folder `website/`): every push to `main` goes live.
 
 Before doing anything on robertroderick.com, read:
 
@@ -13,9 +13,9 @@ Before doing anything on robertroderick.com, read:
    If it disagrees with the docs here, the site repo wins. Add that repo to the session to work on the site.
 
 Ground rules:
-- **Do the site work in the site repo, not here.** The HTML in this repo is an October 2026 copy and does not
-  match production. Don't edit it and don't deploy from this repo (`vercel.json` and `tools/` here are left
-  over from a one-off deploy on Oct 30, 2026).
+- **Do the site work in the site repo, not here.** This repo has no site files: the old October 2026 copy of
+  the pages and its deploy files were removed on Dec 18, 2026 (still in the history, last at commit `cdc54d3`).
+  Don't add site files back.
 - **Publish by pushing to `main` in the site repo. Never use the Vercel command line** (`vercel deploy`,
   `vercel --prod`): the free plan's upload cap is shared by both of Rob's sites (ENGINEERING.md §10).
 - Keep the `Person` structured data identical on every page that has it (ENGINEERING.md §8).

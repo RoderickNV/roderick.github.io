@@ -1,9 +1,15 @@
 # robertroderick.com — Engineering Doc
 
 > The "how it's built and how to change it" doc. For the "what and why", read [`CONTEXT.md`](./CONTEXT.md).
-> Last verified against the live production deployment: **October 15, 2026**.
+> Last verified: **December 18, 2026**, against the live production deployment
+> (`dpl_4uJAtr6Ai7sijTte9HT797fitw7q`, commit `9d81e15`, published Dec 16, 2026) and its source.
 >
-> Legend: ✅ = confirmed from the live site or the Vercel API · ⚠️ = inferred, confirm when you have the source folder.
+> Legend: ✅ = confirmed on Dec 18 from the Vercel connector or the source at the live commit ·
+> ⚠️ = taken from the site repo's own notes, not re-checked that day.
+>
+> **The day-to-day working notes live in the site's own repo** (`RoderickNV/robertroderick-website`, private):
+> its `CLAUDE.md` (deploy rules, photos, movies, snow page, search engine steps) and `DESIGN.md` (the look).
+> This doc is the public summary. If the two disagree, the site repo wins.
 
 ---
 
@@ -13,90 +19,114 @@
 |---|---|
 | Live URL | https://robertroderick.com (canonical, no `www`) |
 | Type | Static HTML site, no framework, no server code ✅ |
+| Source code | GitHub, private repo **`RoderickNV/robertroderick-website`**, folder `website/` ✅ |
 | Host | Vercel, team `rob-9799s-projects`, project **`robertroderick`** ✅ |
 | Vercel project ID | `prj_9jXVyCPBaJOMvu0CSwX63aGEHeaw` (team ID `team_VLlyvadxsmUbwDByqetWJPSR`) ✅ |
-| How it's deployed | **Vercel CLI** from a local folder (`source: cli`). **Not** connected to GitHub. ✅ |
-| Last production deploy | `dpl_Dcz9P66w6x6C9EDRx2xTq61ndPxL`, Oct 8 2026 ~22:33 UTC ✅ |
-| Build step on Vercel | None. Vercel serves the uploaded files as-is (framework: none). ✅ |
-| Local build step | `build.js` (Node) generates the HTML pages, sitemap and feed ⚠️ |
+| How it's deployed | **From GitHub.** Every push to `main` is built and published by Vercel in about a minute ✅. Root Directory in Vercel is `website` ⚠️ |
+| Last production deploy | `dpl_4uJAtr6Ai7sijTte9HT797fitw7q`, Dec 16 2026 16:18 UTC, commit `9d81e15` ✅ |
+| Build step on Vercel | None. Vercel serves the committed files as they are (`build.js` is kept off Vercel by `.vercelignore`) ✅ |
+| Build step before a push | `node build.js` in `website/` writes the HTML pages, sitemap, feed, robots.txt and llms.txt ✅ |
 | Domain registrar / DNS | GoDaddy (nameservers `ns11/ns12.domaincontrol.com`), A record → Vercel ✅ |
-| Analytics | **None turned on** (Vercel Web Analytics is off) ✅ |
-| Search Console | Verification meta tag present on every page ✅; property status to confirm |
+| Analytics | **Vercel Web Analytics is on** (since Oct 17, 2026); every page loads the snippet ✅ |
+| Search Console | Verification tag on every page ✅; the property is set up and in use ⚠️ |
 
 ---
 
 ## 2. Where the code lives (read this before changing anything)
 
-**The source of truth is a local folder on Rob's computer, not GitHub.** ✅
+**The source of truth is the private GitHub repo `RoderickNV/robertroderick-website`.** ✅
+(Until October 31, 2026 it was a folder on Rob's computer. That is no longer true.)
 
-The deployment includes a `.vercelignore` file that keeps these working files *off* the public site:
+- The site is the `website/` folder in that repo. The repo root also holds `CLAUDE.md`, `DESIGN.md`,
+  `PRODUCT.md` and the design audits.
+- Both the **source** and the **generated pages** are committed. You edit the source, run the build,
+  and commit everything.
+- `website/.vercelignore` keeps the build-only files off the public site:
 
 ```
-# Local-only working files; not part of the public site
-photos.html        # ⚠️ local photo picker / preview page
-serve.py           # ⚠️ local preview web server (python)
-build.js           # generates the site's HTML (main.js says "the pages that build.js writes")
-render.js          # ⚠️ HTML templates/helpers used by build.js
-assets/content.js  # ⚠️ the site's content data (roles, patents, hobbies, photos, videos, posts list)
-posts/             # ⚠️ blog post sources
+photo-picker.html   add-photos.py   gallery.json   /photos-inbox/   serve.py
+build.js   render.js   assets/content.js   /posts/
+movies.json   movies-stats.js   render-movies.js   export-movies.py
+music.json   render-music.js   export-music.py      # unused since /music was replaced
+snow.json   render-snow.js
 ```
 
-So the deployed files are only the **output**. Anyone without that local folder can still edit the
-generated HTML by hand (see §6 and §8 for exact templates), but the next run of `build.js` from the
-local folder would **overwrite** those hand edits.
+- `website/.gitignore` keeps `.vercel/` and `photos-inbox/` out of GitHub (photo originals still carry GPS location).
 
-**Rule:** make changes in the local source folder and rebuild. If you must hand-edit the deployed HTML,
-also make the same change in the source folder (or get the source into GitHub first; see §10).
+**This repo (`RoderickNV/roderick.github.io`) is not the source.** It holds these docs and an old copy of the
+site's pages from October 2026. Pushing here does not change robertroderick.com. See §12 for the open
+question about what to do with it.
+
+**Rule:** never hand-edit a generated `.html` file. Change `content.js`, a post's JSON, a data file or a
+template, then run `node build.js`. The next build would overwrite a hand edit.
 
 ---
 
 ## 3. Architecture
 
 ```
-assets/content.js + posts/*  ──►  build.js (+ render.js)  ──►  *.html, blog/*.html, sitemap.xml, feed.xml
-                                                                  │
-                                         vercel --prod  ◄─────────┘   (uploads the folder; .vercelignore skips the sources)
-                                                                  │
-                                       Vercel CDN (iad1) ──► robertroderick.com
+website/assets/content.js   (words, links, roles, patents, hobbies, slides)
+website/posts/*.json        (blog posts)
+website/gallery.json        (the /photos page)
+website/movies.json         (the /movies page)        ──►  node build.js  ──►  *.html, blog/*.html,
+website/snow.json           (the /snowboarding page)       (+ render*.js)      sitemap.xml, feed.xml,
+                                                                               robots.txt, llms.txt
+                                                                                    │
+                                   git commit + git push to main  ◄─────────────────┘
+                                                │
+                    Vercel builds the push ──► Vercel CDN ──► robertroderick.com
+                                                │
+                    GitHub Action "IndexNow" ──► tells Bing about new and changed pages
 ```
 
 - Every page is a complete, standalone HTML file with the same header, phone menu and footer. ✅
-- One stylesheet (`/assets/styles.css`) and one small script (`/assets/main.js`). ✅
-- `main.js` does only two things: opens/closes the phone menu, and runs the home-page slideshow
-  (6 seconds per photo, lazy-loads the next photo, arrow keys and dots to navigate). ✅
-- **Cache-busting:** CSS and JS are linked as `styles.css?v=YYYYMMDDHHMMSS` (currently `v=20261008223259`).
-  Those files are cached for a year, so **the `v=` stamp must change whenever `styles.css` or `main.js`
-  changes**, or visitors keep the old version. `build.js` stamps it with the build time. ⚠️
+- One stylesheet (`/assets/styles.css`) and one script (`/assets/main.js`). ✅
+- `main.js` runs the phone menu, the home slideshow, the photo viewer on `/photos`, the scroll and page
+  animations, the animated backdrops behind each page title, and the charts and maps on `/snowboarding`. ⚠️
+- **Cache-busting:** CSS and JS are linked as `styles.css?v=YYYYMMDDHHMMSS` (currently `v=20261216160741`). ✅
+  Those files are cached for a year, so the `v=` stamp must change whenever they change. `build.js` stamps
+  it with the build time on every run, so this is automatic.
 - Clean URLs: `about.html` is served at `/about`, `blog/hello-from-lake-tahoe.html` at `/blog/hello-from-lake-tahoe`. ✅
 
 ---
 
-## 4. File map (deployed files)
+## 4. File map (the `website/` folder)
 
 ```
-/
-├── index.html                  Home (slideshow)
-├── work.html                   /work
+website/
+├── index.html                  Home (slideshow, 12 photos)
 ├── life.html                   /life
+├── work.html                   /work
+├── photos.html                 /photos   (229 photos)
+├── movies.html                 /movies   (1,231 films)
+├── snowboarding.html           /snowboarding   (menu label "Snow")
 ├── about.html                  /about
-├── contact.html                /contact   (not in nav or sitemap)
+├── contact.html                /contact   (not in the menu or sitemap)
 ├── 404.html                    Not-found page (noindex)
 ├── blog/
 │   ├── index.html              /blog
-│   └── hello-from-lake-tahoe.html
-├── posts/                      (empty on the server; sources are local-only)
+│   └── <slug>.html             one page per post (9 posts)
 ├── assets/
 │   ├── styles.css              All styling
-│   ├── main.js                 Menu + slideshow
-│   ├── og.jpg                  Default social share image, 1200×630
-│   └── photos/                 Every photo in 3 versions (see §7)
-├── sitemap.xml                 Pages + image entries
-├── feed.xml                    RSS 2.0 blog feed
+│   ├── main.js                 All behaviour
+│   ├── rob-roderick-pilot-flying-over-lake-tahoe.jpg   Share image for every page, 1200×630
+│   ├── photos/                 Page photos: 25 photos, 3 files each (see §7)
+│   ├── gallery/<year>/         The /photos gallery, by year, plus undated/
+│   └── posts/<slug>/           Each blog post's photos, videos and interactives
+├── sitemap.xml                 17 pages, with image entries
+├── feed.xml                    RSS 2.0 blog feed (9 items)
+├── llms.txt                    Plain-text summary of the site for AI assistants
 ├── robots.txt                  Allow all + sitemap link
-├── site.webmanifest            App name, theme color #1a56d6, icons
-├── favicon.svg, icon-192.png, icon-512.png, apple-touch-icon.png
+├── site.webmanifest            App name, colours, icons
+├── favicon.ico, favicon-96x96.png, favicon.svg, icon-192.png, icon-512.png, apple-touch-icon.png
+├── <key>.txt                   IndexNow key file; must stay in the site root
 ├── vercel.json                 Redirects + headers (see §5)
-└── .vercelignore               Keeps local source files off the server
+├── .vercelignore               Keeps the build-only files off the public site (see §2)
+│
+│   Build-only (never public):
+├── build.js, render.js, render-movies.js, render-snow.js, movies-stats.js
+├── assets/content.js, posts/*.json, gallery.json, movies.json, snow.json
+└── add-photos.py, export-movies.py, photo-picker.html, serve.py
 ```
 
 ---
@@ -104,17 +134,22 @@ assets/content.js + posts/*  ──►  build.js (+ render.js)  ──►  *.htm
 ## 5. Hosting, domains and config
 
 ### Domains on the Vercel project ✅
-`robertroderick.com` (primary), `www.robertroderick.com`, `robertroderick.vercel.app`,
-`robertroderick-rob-9799s-projects.vercel.app`.
+`robertroderick.com` (primary), `www.robertroderick.com`, `admin.robertroderick.com`,
+`robertroderick.vercel.app`, `robertroderick-rob-9799s-projects.vercel.app`,
+`robertroderick-git-main-rob-9799s-projects.vercel.app`.
 
 ### DNS (at GoDaddy) ✅
-- Apex `robertroderick.com` → A record `76.76.21.21` (works; Vercel now *recommends* `216.198.79.1`,
-  an optional change).
-- Vercel reports the domain as correctly configured (`misconfigured: false`).
+- Apex `robertroderick.com` → A record `76.76.21.21`. It works; Vercel *recommends* `216.198.79.1`,
+  an optional change.
+- `admin.robertroderick.com` → CNAME `cname.vercel-dns.com`.
+- Vercel reports both as correctly configured (`misconfigured: false`).
 
 ### `vercel.json` ✅
 - `cleanUrls: true`, `trailingSlash: false`
-- **Redirects:** anything on `www.robertroderick.com` → permanent (308) redirect to `https://robertroderick.com/…`
+- **Redirects:**
+  - `/music` → `/snowboarding` (permanent; the Music page was replaced on Dec 7, 2026)
+  - `/admin`, and anything on `admin.robertroderick.com` → the Vercel Web Analytics dashboard (temporary)
+  - anything on `www.robertroderick.com` → `https://robertroderick.com/…` (permanent)
 - **Headers:**
   - `/assets/photos/*` → `Cache-Control: public, max-age=2592000` (30 days)
   - `/assets/*.css|js` → `Cache-Control: public, max-age=31536000, immutable` (1 year; hence the `?v=` stamp)
@@ -122,101 +157,76 @@ assets/content.js + posts/*  ──►  build.js (+ render.js)  ──►  *.htm
     `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`
 
 ### Protection ✅
-Vercel SSO protection is on for all deployments **except custom domains**. So `robertroderick.com` is public,
+Vercel login protection is on for all deployments **except custom domains**. So `robertroderick.com` is public,
 but `*.vercel.app` preview URLs require a Vercel login.
 
 ### Design tokens (top of `styles.css`) ✅
+The "sharp blue" look went live on December 8, 2026. The full system is in the site repo's `DESIGN.md`.
+
 | Token | Value | Used for |
 |---|---|---|
-| `--deep` | `#030817` | Page bottom / darkest |
-| `--navy` | `#0a1f4a` | Mid gradient, stat tiles |
-| `--blue` | `#134089` | Top of the page gradient |
-| `--title` | `#9dbcf0` | h1, dates, labels, links |
-| `--text` | `#dbe6fa` | Body text |
-| `--white` | `#ffffff` | Headings, buttons |
-| Fonts | Montserrat (body, 300/500/700/800) and Roboto Condensed 700 (display), from Google Fonts | |
-| Breakpoints | 860px (phone menu, 2 columns) and 520px (1 column) | |
+| `--bg`, `--bg-2`, `--bg-3` | `#04122e`, `#071a3d`, `#0b2350` | Deep navy page background and two raised steps |
+| `--ink` | `#f3f6fb` | Headings, key figures |
+| `--text` | `#c3d0e6` | Body text |
+| `--muted` | `#8ea2c2` | Captions, small labels |
+| `--blue` | `#1a56d6` | The one accent colour: buttons, bars, marks (same blue as the favicon) |
+| `--sky`, `--ice` | `#5aa8ff`, `#7fc4ff` | Focus ring and data; links and active states |
+| `--max` | `1200px` | Page width |
+| `--r`, `--r-lg` | `4px`, `6px` | Corner radius |
+| Fonts | Schibsted Grotesk (all text) and Martian Mono (figures and dates), from Google Fonts | |
+| Menu | The burger menu replaces the top menu below 1000px ⚠️ | |
 
 ---
 
 ## 6. Blog: how to publish a post
 
-### The normal way (with the local source folder) ⚠️
-1. Add the post source in `posts/` (match the format of the existing hello-from-lake-tahoe source).
-2. Add any new photos to `assets/photos/` in all 3 sizes (§7).
-3. Run `node build.js` to regenerate the post page, `/blog`, `feed.xml` and `sitemap.xml`.
-4. Preview locally with `python3 serve.py`, then open the printed local address.
-5. Deploy with `vercel --prod` (§9).
-6. Run the checks in §11, then request indexing for the new URL in Google Search Console.
+All steps happen in the site repo (`RoderickNV/robertroderick-website`), inside `website/`. ✅ format, ⚠️ commands
+
+1. Add `posts/<slug>.json`. The format, with every field explained, is in `posts/README.md`.
+   Required fields: `slug`, `title`, `date`, `location`, `summary`, `hero`, `body`. `build.js` stops with an
+   error if one is missing.
+2. Put the post's photos in `assets/posts/<slug>/` (about 2000px wide, descriptive file names, `alt` text that
+   says who, what and where).
+3. Run `node build.js`. It regenerates the post page, `/blog`, `feed.xml`, `sitemap.xml` and `llms.txt`.
+4. Optional preview: `python3 serve.py`, then open the address it prints.
+5. `git pull --rebase origin main` (other sessions push often), rebuild if the pull brought changes,
+   then commit and `git push` to `main`. It is live in about a minute.
+6. Run the checks in §11, including the Google and Bing steps.
 7. Add the post to the table in CONTEXT.md §5.
 
-### What every post must contain (use this if building by hand) ✅
-A post at `/blog/<slug>` is the file `blog/<slug>.html`. Copy `blog/hello-from-lake-tahoe.html` and change:
+Extras a post can use: `[text](url)` links in the body, `[[photo:N]]` to place a photo inline,
+`[[embed:key]]` to place an interactive page (a scorecard, a map) from the post's assets folder. Details are in
+`posts/README.md`.
 
-**In `<head>`:**
-- `<title>` → `<Post Title> | Rob Roderick`
-- `meta description` and `og:description` → one-sentence summary (same text in both)
-- `link rel="canonical"` and `og:url` → `https://robertroderick.com/blog/<slug>`
-- `og:type` = `article`, `article:published_time` = `YYYY-MM-DD`
-- `og:image` → the hero photo's `.jpg` URL
-- Keep the **Person** JSON-LD block unchanged.
-- **BlogPosting** JSON-LD: `headline`, `description`, `datePublished`, `dateModified`, `image` (array of every
-  photo's `.jpg` URL), `keywords` (the tags, comma-separated), `contentLocation`, `mainEntityOfPage`, `url`;
-  `author` and `publisher` stay `{"@id":"https://robertroderick.com/#rob"}`.
-- **BreadcrumbList** JSON-LD: Rob Roderick → Blog → Post title.
-- Keep `<link rel="alternate" type="application/rss+xml" … href="/feed.xml">`.
-
-**In `<body>` (`class="page-post" data-page="post"`):**
-```html
-<article class="inner post">
-  <header class="post-head">
-    <h1>Post Title</h1>
-    <p class="post-meta"><time datetime="YYYY-MM-DD">Month D, YYYY</time> · Lake Tahoe, Nevada</p>
-  </header>
-  <div class="post-body">
-    <img class="post-hero" fetchpriority="high" src="/assets/photos/NAME.jpg"
-         srcset="/assets/photos/NAME-1200.webp 1200w, /assets/photos/NAME-2000.webp 2000w"
-         sizes="(max-width: 760px) 100vw, 48vw" alt="…" title="…">
-    <p>Paragraphs…</p>
-    <h2 class="left">Subheading</h2>
-  </div>
-  <div class="post-photos">
-    <figure>
-      <img src="…jpg" srcset="…-1200.webp 1200w, …-2000.webp 2000w" sizes="(max-width: 760px) 100vw, 50vw"
-           alt="…" title="…" loading="lazy" decoding="async">
-      <figcaption><b>Caption</b><span>Who's in it</span></figcaption>
-    </figure>
-  </div>
-  <p class="post-tags"><span>Tag</span><span>Tag</span></p>
-  <p class="center"><a class="btn" href="/blog">All posts</a></p>
-</article>
-```
-
-**Then also update (all ✅ current formats):**
-1. `blog/index.html`: add a `<a class="post-card">` at the **top** of `.posts`, and add the post to the
-   **Blog** JSON-LD `blogPost` array.
-2. `feed.xml`: add an `<item>` at the top (`title`, `link`, `guid` = same URL, `pubDate` in RFC 822 such as
-   `Wed, 07 Oct 2026 12:00:00 GMT`, `description`).
-3. `sitemap.xml`: add a `<url>` with `<loc>`, `<lastmod>`, and one `<image:image>` per photo; bump `/blog`'s `<lastmod>`.
+`build.js` writes all of this for each post, so nothing is built by hand: the title, description, canonical
+URL, Open Graph tags, the `Person`, `BlogPosting` and `BreadcrumbList` structured data, the card on `/blog`,
+the feed item and the sitemap entry.
 
 ---
 
 ## 7. Photos
 
-- **Three files per photo** ✅, all in `assets/photos/`:
-  - `NAME.jpg`: original, used in `src`, social images, structured data and the sitemap
-  - `NAME-1200.webp` and `NAME-2000.webp`: the versions browsers actually download (`srcset`).
-    If the original is narrower than 2000px, the two webp files can be identical (several already are).
-- **File names are SEO keywords** ✅: lowercase, hyphens, include the name and the place, for example
-  `rob-roderick-hiking-lobo-lake-tahoe`, `robert-roderick-pilot-cessna-taxi`, `lobo-husky-tahoe-rocks`.
-  Mix `rob-roderick` and `robert-roderick`.
-- **Alt and title text pattern** ✅ (same text in both):
-  `Rob Roderick (Robert Roderick) <doing what> <where>`; for Lobo:
-  `Lobo, the Siberian husky of Rob Roderick (Robert Roderick), <where>`.
-- Add every new page photo to that page's `<url>` in `sitemap.xml` as an `<image:image>`.
-- Home slideshow: the first slide uses `src`/`srcset`; later slides use `data-src`/`data-srcset` so they lazy-load.
-  Add the matching `<button>` dot (one per slide) and preload only the first image in `<head>`.
-- Unused files on the server: `fly-7.*` and `lobo-3.*` aren't referenced by any page (safe to delete or use).
+There are three kinds, in three folders:
+
+| Kind | Folder | How they get there |
+|---|---|---|
+| Page photos (home slides, Life grid, portrait) | `assets/photos/` | By hand: three files per photo (below), then list the photo in `content.js` |
+| The `/photos` gallery | `assets/gallery/<year>/` | `python3 add-photos.py` (below) |
+| Blog post photos | `assets/posts/<slug>/` | By hand, listed in the post's JSON |
+
+- **Three files per page photo** ✅: `NAME.jpg` (used in `src`, structured data and the sitemap) plus
+  `NAME-1200.webp` and `NAME-2000.webp` (what browsers actually download).
+- **Adding gallery photos** ⚠️: drop JPEG, PNG or iPhone HEIC files in `website/photos-inbox/` and run
+  `python3 add-photos.py`. It turns each photo upright, resizes it to 2000px, **strips all metadata including
+  GPS location**, saves the three files, adds the photo to `gallery.json` and rebuilds. Then replace each new
+  photo's placeholder caption and alt text in `gallery.json`, rebuild, commit and push.
+- **File names are SEO keywords** ✅: lowercase, hyphens, the name and the place, for example
+  `rob-roderick-hiking-lobo-lake-tahoe`.
+- **Alt text and captions** ⚠️: photos with Rob in them lead with "Robert Roderick (Rob Roderick)" and what he
+  is doing. Other photos name "Rob Roderick (Robert Roderick)". Name Lake Tahoe or another place only where it
+  is clearly visible. Other people are "a friend" unless Rob has asked for them to be named.
+- The full photo rules (who may be named, date handling, the viewer's iPhone fixes) are in the site repo's
+  `CLAUDE.md` under "Photos page".
 
 ---
 
@@ -224,16 +234,25 @@ A post at `/blog/<slug>` is the file `blog/<slug>.html`. Copy `blog/hello-from-l
 
 ### Head tags on every page ✅
 `title`, `meta description`, `meta robots = index, follow, max-image-preview:large`, `link canonical`,
-`meta author = Rob Roderick`, `google-site-verification = onFeBq0H7dNbDWD7gG1qTM3JiGMdviweZ9R0CYrt30g`,
-Open Graph (`og:type`, `og:site_name = Rob Roderick`, `og:title`, `og:description`, `og:url`, `og:image`),
-`twitter:card = summary_large_image`, icons, manifest, `theme-color #1a56d6`. The 404 page uses `noindex`.
+`meta author`, `google-site-verification = onFeBq0H7dNbDWD7gG1qTM3JiGMdviweZ9R0CYrt30g`,
+Open Graph (`og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image` with width, height
+and alt), `twitter:card = summary_large_image`, icons (`favicon.ico` first, because Google Search does not
+accept SVG favicons), manifest, `theme-color #04122e`. The 404 page uses `noindex`.
 
-### Titles and descriptions now live ✅
+Every page shares one share image: `assets/rob-roderick-pilot-flying-over-lake-tahoe.jpg`.
+
+**Format rules** ⚠️: titles 60 characters or fewer, descriptions 155 or fewer, one `<h1>` per page,
+descriptive alt text and file name on every image.
+
+### Titles now live ✅
 | Page | Title |
 |---|---|
 | `/` | Rob Roderick \| Product Leader, Pilot, Founder of Cash Balancer |
 | `/work` | Rob Roderick \| Work History, Patents & Education |
 | `/life` | Rob Roderick \| Flying, Snowboarding, Lobo & Lake Tahoe |
+| `/photos` | Robert Roderick Photos \| Rob Roderick in Lake Tahoe & More |
+| `/movies` | Rob Roderick's Movies \| 1,231 Films, Sci-Fi & Horror |
+| `/snowboarding` | Rob Roderick's 2026–27 Snowboard Season \| Vert & Maps |
 | `/about` | About Rob Roderick \| Product Leader, Founder & Pilot |
 | `/blog` | Rob Roderick's Blog \| Lake Tahoe, Flying & Building |
 | `/contact` | Contact Rob Roderick |
@@ -242,85 +261,131 @@ Open Graph (`og:type`, `og:site_name = Rob Roderick`, `og:title`, `og:descriptio
 ### Structured data (JSON-LD) by page ✅
 | Page | Blocks |
 |---|---|
-| `/` | `WebSite` (name, alternateName "Robert Roderick") + full `Person` (`@id: https://robertroderick.com/#rob`) |
-| `/about` | `Person` + `ProfilePage` (`dateModified`) + `BreadcrumbList` |
-| `/work`, `/contact` | `BreadcrumbList` |
-| `/life` | `ItemList` of 10 `VideoObject`s (YouTube) + `BreadcrumbList` |
+| `/` | `WebSite` + full `Person` (`@id: https://robertroderick.com/#rob`) |
+| `/about` | `Person` + `ProfilePage` + `BreadcrumbList` |
+| `/photos` | `Person` + `ImageGallery` (one `ImageObject` per photo) + `BreadcrumbList` |
+| `/work` | `VideoObject` + `BreadcrumbList` |
+| `/life` | `ItemList` of 11 `VideoObject`s (YouTube) + `BreadcrumbList` |
+| `/movies`, `/snowboarding`, `/contact` | `BreadcrumbList` |
 | `/blog` | `Blog` (with `blogPost` list) + `BreadcrumbList` |
 | post | `Person` + `BlogPosting` + `BreadcrumbList` |
 
 The **`Person`** block is the most important SEO asset. It contains: `name`, `alternateName`
 ["Robert Roderick","Rob Roderick"], `image`, `description` (the one-line bio), `jobTitle`, `hasOccupation`,
-`worksFor` [Cleo, Cash Balancer], `alumniOf`, `homeLocation`, `knowsAbout`, `sameAs` [LinkedIn, GitHub, Instagram, YouTube].
-**It's copied into the home, about and every post page; keep all copies identical.**
+`worksFor` [Cleo, Cash Balancer], `alumniOf`, `homeLocation`, `knowsAbout`,
+`sameAs` [LinkedIn, GitHub, Instagram, YouTube, X].
+**It appears on 12 pages (home, about, photos and all 9 posts) and must be identical on each.** `build.js`
+writes it from `content.js`, so the copies stay in step as long as nobody hand-edits a page. Checked Dec 18:
+all 12 copies match.
 
 ### When Rob's facts change (checklist)
-New job, title, company or city? Update **all** of these:
-1. `/work`: the role entry
-2. `/about`: bio paragraph, meta description, `og:description`
-3. `Person` JSON-LD `jobTitle` / `worksFor` / `description` on **home, about and every post**
-4. Home meta description, if the headline facts changed
-5. `ProfilePage.dateModified` on `/about`, and `<lastmod>` in `sitemap.xml`
-6. CONTEXT.md §3 facts table
-7. Off-site: LinkedIn headline (keep the same wording, so Google sees one consistent person)
+New job, title, company or city?
+1. Edit `website/assets/content.js` (the role entry, bio, `lead`, `location`, `socials`).
+2. Run `node build.js`. This updates `/work`, `/about`, the `Person` block on all 12 pages, the meta
+   descriptions and `llms.txt` in one go.
+3. Set `lastmod` for the changed pages in `build.js`, then commit and push.
+4. Update CONTEXT.md §3 facts table.
+5. Off-site: LinkedIn first (it is the source of truth for the bio wording), then the other profiles and
+   Cash Balancer's `/about` founder text. The full list of profiles to walk is in the site repo's `CLAUDE.md`
+   under "When personal data changes".
 
-### Sitemap, robots and feed ✅
-- `sitemap.xml`: `/`, `/work`, `/life`, `/about`, `/blog`, `/blog/hello-from-lake-tahoe`, with `lastmod` and image entries.
-  `/contact` is **not** included.
+### Sitemap, robots, feed and llms.txt ✅
+- `sitemap.xml`: 17 URLs: `/`, `/work`, `/life`, `/movies`, `/snowboarding`, `/about`, `/blog`, the 9 posts
+  and `/photos`, with `lastmod` and image entries. `/contact` is **not** included.
 - `robots.txt`: `User-agent: * / Allow: /` + `Sitemap: https://robertroderick.com/sitemap.xml`
-- `feed.xml`: RSS 2.0, title "Rob Roderick's Blog"; linked from `/blog` and each post.
+- `feed.xml`: RSS 2.0, 9 items; linked from `/blog` and each post.
+- `llms.txt`: a plain-text summary for AI assistants (llmstxt.org format), rewritten on every build.
+  Cash Balancer has its own and the two link to each other. ⚠️
+
+### Telling the search engines ⚠️
+- **Bing (automatic):** the GitHub Action `.github/workflows/indexnow.yml` runs on every push to `main` that
+  touches `website/`. It waits for Vercel, then sends every URL in the live sitemap to IndexNow. Bing also
+  feeds DuckDuckGo and Yahoo.
+- **Google (by hand):** Google does not use IndexNow. In Search Console, inspect each new or much-changed URL
+  and click **Request indexing**. Google allows about 10 a day. This needs Rob's own browser, where he is
+  signed in to Google; a cloud session cannot do it.
 
 ---
 
 ## 9. Deploy and rollback
 
-### Deploy (from the local site folder) ⚠️ commands, ✅ method
+### Deploy ✅ method, ⚠️ commands
+From the site repo, inside `website/`:
 ```bash
-node build.js          # regenerate HTML, sitemap, feed, ?v= stamp
-python3 serve.py       # optional local preview
-vercel --prod          # upload + publish to robertroderick.com
+node build.js                       # regenerate HTML, sitemap, feed, llms.txt, ?v= stamp
+git pull --rebase origin main       # pick up other sessions' pushes; rebuild if it brought changes
+git add -A && git commit -m "..."   # commit the source and the generated pages together
+git push origin main                # Vercel publishes it in about a minute
 ```
-Needs the Vercel CLI logged in as `rob-9799` with the folder linked to project `robertroderick`
-(`vercel link`, which creates a local `.vercel/` folder; never commit it).
 
-### Rollback ✅
-Vercel dashboard → project `robertroderick` → **Deployments** → pick the previous good one → **Promote to Production**
-(or `vercel rollback`). Recent production deploys:
-| Deploy ID | When (UTC) |
-|---|---|
-| `dpl_Dcz9P66w6x6C9EDRx2xTq61ndPxL` (current) | Oct 8 2026, 22:33 |
-| `dpl_9YbjNff6aJtRjbeiUbAQ92axTNak` | Oct 8 2026, 21:45 |
-| `dpl_AW2UwSMJHw3qHAW7wP9Scr6zztwm` | Oct 7 2026, 15:31 |
+**Do not use `vercel deploy` or `vercel --prod` from the command line.** See §10 for why.
+
+One gotcha ⚠️: Vercel blocks a deployment when it does not recognise the commit's author (seen Nov 10, 2026).
+Commit with the same author earlier sessions used; the site repo's `CLAUDE.md` has the details.
+
+### Rollback
+Two ways, slowest first:
+1. **Undo the change in GitHub** (always works): `git revert <bad commit>`, then `git push origin main`.
+   The fixed site is live in about a minute.
+2. **Vercel dashboard** → project `robertroderick` → **Deployments** → the previous production deployment →
+   **Instant Rollback**. This takes seconds, but on the free plan Vercel only lets you roll back to the
+   *immediately previous* production deployment (Vercel's rollback docs), and old deployments are deleted
+   after one day (§10).
+
+Recent production deploys ✅:
+| Deploy ID | When (UTC) | Commit |
+|---|---|---|
+| `dpl_4uJAtr6Ai7sijTte9HT797fitw7q` (current) | Dec 16 2026, 16:18 | `9d81e15` |
+| `dpl_GTmxh334CsjNHLpoW2BakmU5o2XS` | Dec 16 2026, 16:08 | `d0d2b67` |
+| `dpl_BQZmgy22MzdYuaW1gA3B4MNQHjon` | Dec 15 2026, 18:20 | `ca93a57` |
 
 ---
 
-## 10. Recommended next step: put the source in GitHub (like Cash Balancer)
+## 10. Vercel limits, and how deploying from GitHub keeps us under them
 
-Cash Balancer deploys automatically from GitHub (`RoderickNV/cash-balancer` → Vercel on every push to `main`).
-This site should work the same way, so any computer or Claude session can pick it up.
+Both sites (robertroderick.com and cashbalancer.com) are on Vercel's free "Hobby" plan and share one account,
+so they share its limits. ⚠️ unless marked
 
-1. On the computer with the site folder, create a GitHub repo (for example `RoderickNV/robertroderick-com`) and push
-   the **whole** folder, including `build.js`, `render.js`, `assets/content.js`, `posts/`, `serve.py`, `photos.html`.
-   Add a `.gitignore` with `.vercel/` and any `node_modules/`.
-2. Copy `CONTEXT.md`, `ENGINEERING.md` and `CLAUDE.md` from this repo into it.
-3. In Vercel → project `robertroderick` → **Settings → Git** → connect the repo.
-   - Set **Build Command** to `node build.js` (or keep the generated files committed and leave it empty).
-   - Set **Output Directory** to the folder root (`.`).
-4. Push a small change and confirm it auto-deploys. From then on: edit → commit → push = live.
-5. Give Claude's GitHub app access to the new repo so cloud sessions can work on it.
+**The limits that have bitten us**
+
+| Limit | What happened |
+|---|---|
+| **5,000 uploaded files per 24 hours**, across the whole account. Publishing from a computer with the Vercel command line uploads files and uses this up. | On **October 31, 2026** the cap blocked deploys for a day. That is why this site moved to GitHub. |
+| **10 GB of storage for saved deployments.** Every saved copy counts, including deleted ones for up to 30 days. | Hit 100% on **November 15, 2026**, mostly from this site's photo-heavy copies (about 210 MB each at the time). |
+| **One build at a time.** A second push waits in a queue. | The IndexNow step can fire before the second push is live (seen Nov 2, 2026). |
+
+**The process**
+
+1. **Publish by pushing to GitHub, never from the command line.** Vercel fetches the files from GitHub
+   itself, so nothing is uploaded from a computer and the 5,000-file cap is not touched.
+2. **Bundle changes.** Every push to *any* branch makes Vercel build a copy (a "preview"); merging to `main`
+   builds the live one ✅ (seen Dec 15: a push to a blog branch made its own preview). Fewer pushes means
+   fewer saved copies and less storage used.
+3. **Let Vercel clean up.** Since November 15, 2026 the account's Deployment Retention Policy is **1 day**
+   for every kind of deployment, on all projects. Vercel always keeps the live deployment and the last 3
+   production ones. (Team Settings → Build and Deployment.)
+4. **After two quick pushes,** check the second one is live, then re-run IndexNow by hand
+   (GitHub → Actions → IndexNow → Run workflow).
+
+If a command-line deploy is ever truly needed, Vercel's docs offer `vercel deploy --archive=tgz`, which packs
+the files into one upload to stay under the file cap. It has not been used here.
 
 ---
 
 ## 11. After-deploy checks
 
 - [ ] **Before deploying:** every number on a changed page is verified on its official source and linked (CONTEXT.md §3, data accuracy rule).
-
-- [ ] Open `/`, `/work`, `/life`, `/about`, `/blog` and the newest post: all load, photos show, phone menu works.
-- [ ] `https://www.robertroderick.com/about` redirects to `https://robertroderick.com/about`.
-- [ ] View source on a changed page: correct `title`, `canonical`, `og:url`, and the `?v=` stamp changed if CSS/JS changed.
-- [ ] `/sitemap.xml` and `/feed.xml` include anything new.
+- [ ] Open the changed pages and the newest post: all load, photos show, the phone menu works.
+- [ ] View source on a changed page: correct `title`, `canonical`, `og:url`, and a new `?v=` stamp.
+- [ ] `/sitemap.xml` and `/feed.xml` include anything new, with today's `lastmod`.
+- [ ] **Bing:** the IndexNow run for the push says "IndexNow accepted" (GitHub → Actions).
+- [ ] **Google:** Search Console → URL Inspection → **Request indexing** for new or changed pages (Rob's browser).
 - [ ] Paste a changed URL into Google's Rich Results Test (search.google.com/test/rich-results); no errors.
-- [ ] Search Console → URL Inspection → **Request indexing** for new or changed pages.
+- [ ] Tell Rob what was submitted where.
+
+**From a cloud session** ⚠️: the network policy blocks `robertroderick.com`. Check live pages with the Vercel
+connector instead: `list_deployments` (project and team IDs in §1, target production) to find the deployment
+for the commit, then `web_fetch_vercel_url` on that deployment's URL plus the path.
 
 ---
 
@@ -328,22 +393,29 @@ This site should work the same way, so any computer or Claude session can pick i
 
 | Issue | Impact | Fix |
 |---|---|---|
-| Source not in version control | High: a lost laptop loses the build system | §10 |
-| No analytics | Can't see visitors or Google traffic | Vercel → project → Analytics → Enable (and add the snippet if prompted) |
-| `/contact` is orphaned (not in nav or sitemap) but indexable | Low | Add to sitemap and nav, or delete it |
-| On `/contact`, the LinkedIn nav link gets `class="on"` | Cosmetic | Mark nothing active, or point Contact at `/contact` |
-| `/life` JSON-LD lists 10 videos but the page shows 6 | Low (Google prefers structured data to match the page) | Show all 10, or trim the JSON-LD to 6 |
-| `/blog` uses `og:type = profile` | Cosmetic | Use `website` |
-| `fly-7.*`, `lobo-3.*` photos are unused | None | Delete or use |
-| Apex A record is `76.76.21.21` | None (still works) | Optionally switch to Vercel's newer `216.198.79.1` |
+| **This old repo still publishes a GitHub Pages site** ✅. Pages is on for `RoderickNV/roderick.github.io` and last published on Nov 15, 2026 from `main`. It serves the October 2026 copy of the site's pages. | Medium: a stale public duplicate that could confuse Google | Rob to decide: turn Pages off (repo Settings → Pages), and remove or archive the old copy |
+| The old copy here can still be deployed by hand (`vercel.json` + `tools/deploy-build.js`, used once on Oct 30, 2026) | Medium: would publish October pages over the live site | Don't. Remove these files if Rob agrees |
+| `/contact` is orphaned (not in the menu or sitemap) but indexable ✅ | Low | Add to the sitemap and menu, or delete it |
+| On `/contact`, the LinkedIn menu link gets `class="on"` ✅ | Cosmetic | Mark nothing active, or point Contact at `/contact` |
+| `/life` JSON-LD lists 11 videos but the page shows 6 ✅ | Low (Google prefers structured data to match the page) | Show all 11, or trim the JSON-LD to 6 |
+| `/blog` uses `og:type = profile` ✅ | Cosmetic | Use `website` |
+| Apex A record is `76.76.21.21` ✅ | None (still works) | Optionally switch to Vercel's newer `216.198.79.1` |
+| Unused Music files are still in the site repo (`music.json`, `render-music.js`, `export-music.py`) ✅ | None | Delete when convenient |
+
+Fixed since the October version of this doc: the source is in GitHub (Oct 31), analytics is on (Oct 17),
+and the unused `fly-7` and `lobo-3` photos are gone.
 
 ---
 
 ## 13. Tools and access
 
-- **Vercel:** team `rob-9799s-projects`. Claude can read projects, deployments, deployed files, domains and DNS
-  through the Vercel connector, and can fetch preview URLs past SSO with `web_fetch_vercel_url`.
-- **GitHub:** account `RoderickNV`. This repo (`roderick.github.io`) holds these docs. The site source isn't in any repo yet.
-- **Google Search Console:** sign in as the site owner at search.google.com/search-console.
+- **GitHub:** account `RoderickNV`.
+  - `robertroderick-website` (private): the site. Claude's GitHub app has access.
+  - `cash-balancer`: Cash Balancer's app and website.
+  - `roderick.github.io` (public, this repo): these docs and the old October copy.
+- **Vercel:** team `rob-9799s-projects`. Three projects: `robertroderick`, `cashbalancer-website`, `admin` ✅.
+  Claude can read projects, deployments, deployed files, domains and DNS through the Vercel connector, and can
+  fetch protected preview URLs with `web_fetch_vercel_url`.
+- **Google Search Console and Bing Webmaster Tools:** need Rob's own browser, signed in to his Google account.
 - **GoDaddy:** DNS for robertroderick.com and cashbalancer.com.
 - Never commit secrets, the `.vercel/` folder, or personal contact details to a public repo.

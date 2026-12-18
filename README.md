@@ -1,32 +1,26 @@
-# robertroderick.com
+# robertroderick.com (old repo)
 
-The public files of [robertroderick.com](https://robertroderick.com), as served by the
-Vercel project `robertroderick` (copied from the deployment of October 15, 2026 and
-checked file by file against Vercel's hashes).
+This is **not** the source of [robertroderick.com](https://robertroderick.com).
 
-What is here: every page (`index.html`, `life.html`, `work.html`, `about.html`,
-`contact.html`, `404.html`, `blog/`), the stylesheet and script (`assets/styles.css`,
-`assets/main.js`), `vercel.json`, `feed.xml`, `sitemap.xml`, `robots.txt`, the manifest
-and the SVG favicon.
+The live site is built and published from a separate, private GitHub repo
+(`RoderickNV/robertroderick-website`). Every push to its `main` branch is published by Vercel
+(project `robertroderick`). Nothing pushed to this repo changes the live site.
 
-What is not here: the photos (`assets/photos/`, `assets/posts/`), `assets/og.jpg` and the
-PNG icons. Those are binary files that live in the site folder on Rob's computer and in
-Vercel. The pages are generated there by `build.js` from `assets/content.js` and published
-with `vercel --prod`.
+## What is here
 
-Deploying from this repository: `vercel.json` here runs `tools/deploy-build.js` as the
-build step. It downloads every file listed in `tools/site-binaries.txt` that is missing
-from the live site, stamps the stylesheet and script URLs in each page with a new version,
-and removes itself from the output. So a deployment made from these files is complete.
-A change made here still has to be copied into the site folder on Rob's computer, or the
-next `vercel --prod` from there will publish the older version again.
+- **The docs:** [`CONTEXT.md`](./CONTEXT.md) (what the site is and where we left off) and
+  [`ENGINEERING.md`](./ENGINEERING.md) (how it is built and published). Both were last checked against
+  the live site on December 18, 2026.
+- **An old copy of the site's pages, from October 2026:** `index.html`, `life.html`, `work.html`,
+  `about.html`, `contact.html`, `404.html`, `blog/`, `assets/styles.css`, `assets/main.js`, `feed.xml`,
+  `sitemap.xml`, `robots.txt`, the manifest and the SVG favicon. The live site has changed a lot since
+  (new pages, a new design, more blog posts), so these files are out of date. No photos are kept here.
+- **Leftover deploy tooling:** `vercel.json` and `tools/` were used once, on October 30, 2026, to publish a
+  fix from this repo. The site moved to its own repo the next day. **Do not deploy from this repo:** it
+  would put October's pages over the live site.
+- `Roderick site.html`, `Roderick.github.io.html` and `roderick.github.io.html` are an even older test page.
 
-Analytics: every page ends with the Vercel Web Analytics snippet in
-`tools/analytics-snippet.html` (page views, plus link-click events on the Pro plan). The
-build step adds it to any page that lacks it. `robertroderick.com/admin` forwards to the
-analytics dashboard (a rule in `vercel.json`). `admin.robertroderick.com` does the same once
-the subdomain is added to the Vercel project and a CNAME record `admin` pointing to
-`cname.vercel-dns.com` exists where the domain's DNS is managed.
+## Open question
 
-`Roderick site.html`, `Roderick.github.io.html` and `roderick.github.io.html` are an older
-test page and are not part of the live site.
+GitHub Pages is still switched on for this repo, so the old copy above is published on the web. Whether
+to turn Pages off and remove the old copy is Rob's decision (see CONTEXT.md §9).
